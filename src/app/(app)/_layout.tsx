@@ -24,6 +24,7 @@ export default function AppLayout() {
         }}
       />
       <Stack.Screen name="lapor" options={{ title: "Lapor Barang" }} />
+      <Stack.Screen name="camera" options={{ title: "Ambil Foto" }} />
       <Stack.Screen name="detail/[id]" options={{ title: "Detail Barang" }} />
       <Stack.Screen name="vault" options={{ title: "Brankas Token" }} />
       <Stack.Screen name="health" options={{ title: "Cek Koneksi Cloud" }} />

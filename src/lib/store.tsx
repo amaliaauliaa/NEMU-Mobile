@@ -1,5 +1,5 @@
-// MODUL 4: store sekarang terhubung ke Supabase (tabel `laporan`) dan dilindungi RLS.
-// API useStore() dijaga semirip mungkin dengan Modul 2 supaya layar lain tidak banyak berubah.
+// MODUL 5: store ditambah field lokasi GPS, foto, dan dokumen.
+// API useStore() tetap sama dengan modul sebelumnya.
 import {
   createContext,
   ReactNode,
@@ -23,6 +23,13 @@ export type Item = {
   kontak: string;
   pelapor: string;
   tanggal: string;
+  // --- MODUL 5: data dari device access ---
+  latitude: number | null; // expo-location
+  longitude: number | null; // expo-location
+  akurasi: number | null; // expo-location (meter)
+  fotoUrl: string | null; // expo-camera -> Supabase Storage
+  dokumenUrl: string | null; // expo-document-picker -> Supabase Storage
+  dokumenNama: string | null; // expo-document-picker
 };
 
 export const KATEGORI = ["Dompet", "HP", "Kunci", "Tas", "Dokumen", "Lainnya"];
@@ -54,6 +61,12 @@ type Row = {
   kontak: string;
   pelapor: string;
   created_at: string;
+  latitude: number | null;
+  longitude: number | null;
+  akurasi: number | null;
+  foto_url: string | null;
+  dokumen_url: string | null;
+  dokumen_nama: string | null;
 };
 
 const fromRow = (r: Row): Item => ({
@@ -67,6 +80,12 @@ const fromRow = (r: Row): Item => ({
   kontak: r.kontak,
   pelapor: r.pelapor,
   tanggal: r.created_at.slice(0, 10),
+  latitude: r.latitude,
+  longitude: r.longitude,
+  akurasi: r.akurasi,
+  fotoUrl: r.foto_url,
+  dokumenUrl: r.dokumen_url,
+  dokumenNama: r.dokumen_nama,
 });
 
 type NewItem = Omit<Item, "id" | "userId" | "tanggal">;
@@ -127,12 +146,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => load("refresh"), [load]);
 
-  // INSERT: user_id WAJIB dari user yang sedang login (dicek lagi oleh RLS)
+  // INSERT: user_id WAJIB dari user yang sedang login (dicek lagi oleh RLS).
+  // Field camelCase dipetakan manual ke kolom snake_case.
   const addItem: Ctx["addItem"] = async (i) => {
     if (!user) throw new Error("Kamu belum masuk.");
     const { data, error: err } = await supabase
       .from("laporan")
-      .insert({ ...i, user_id: user.id })
+      .insert({
+        user_id: user.id,
+        nama: i.nama,
+        deskripsi: i.deskripsi,
+        kategori: i.kategori,
+        lokasi: i.lokasi,
+        status: i.status,
+        kontak: i.kontak,
+        pelapor: i.pelapor,
+        latitude: i.latitude,
+        longitude: i.longitude,
+        akurasi: i.akurasi,
+        foto_url: i.fotoUrl,
+        dokumen_url: i.dokumenUrl,
+        dokumen_nama: i.dokumenNama,
+      })
       .select()
       .single();
     if (err) throw new Error(err.message);
@@ -153,7 +188,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // RLS yang menolak tidak melempar error, tapi 0 baris terubah
     if (err || !data || data.length === 0) {
       setItems(snapshot);
-      throw new Error(err?.message ?? "Kamu tidak punya izin mengubah laporan ini.");
+      throw new Error(
+        err?.message ?? "Kamu tidak punya izin mengubah laporan ini.",
+      );
     }
   };
 
@@ -168,7 +205,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .select("id");
     if (err || !data || data.length === 0) {
       setItems(snapshot);
-      throw new Error(err?.message ?? "Kamu tidak punya izin menghapus laporan ini.");
+      throw new Error(
+        err?.message ?? "Kamu tidak punya izin menghapus laporan ini.",
+      );
     }
   };
 

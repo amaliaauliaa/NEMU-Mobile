@@ -33,7 +33,20 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "NEMU memakai kamera untuk memotret barang yang hilang atau ditemukan.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "NEMU memakai lokasi untuk menandai tempat barang hilang atau ditemukan."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

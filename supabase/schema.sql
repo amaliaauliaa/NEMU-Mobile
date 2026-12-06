@@ -1,6 +1,7 @@
 -- =====================================================
--- NEMU - Modul 4: tabel laporan + Row Level Security
+-- NEMU - Modul 4 + Modul 5: tabel laporan + RLS + Storage
 -- Jalankan di Supabase Dashboard -> SQL Editor -> New query -> Run
+-- Aman dijalankan ulang (idempotent).
 -- =====================================================
 
 -- 1. Tabel laporan barang (hilang / ditemukan)
@@ -18,6 +19,14 @@ create table if not exists public.laporan (
   pelapor     text not null,
   created_at  timestamptz not null default now()
 );
+
+-- MODUL 5: kolom baru untuk device access (GPS, foto, dokumen)
+alter table public.laporan add column if not exists latitude     double precision;
+alter table public.laporan add column if not exists longitude    double precision;
+alter table public.laporan add column if not exists akurasi      double precision;
+alter table public.laporan add column if not exists foto_url     text;
+alter table public.laporan add column if not exists dokumen_url  text;
+alter table public.laporan add column if not exists dokumen_nama text;
 
 create index if not exists laporan_user_id_idx    on public.laporan (user_id);
 create index if not exists laporan_created_at_idx on public.laporan (created_at desc);
@@ -68,3 +77,36 @@ create policy "laporan_delete_own"
 --     to authenticated
 --     using ((select auth.uid()) = user_id);
 -- -----------------------------------------------------
+
+-- =====================================================
+-- MODUL 5: Storage bucket untuk foto & dokumen laporan
+-- Bucket publik (URL bisa dibuka siapa saja yang punya link),
+-- tapi upload/hapus hanya ke folder milik user sendiri: <user_id>/...
+-- =====================================================
+insert into storage.buckets (id, name, public)
+values ('laporan-media', 'laporan-media', true)
+on conflict (id) do nothing;
+
+drop policy if exists "media_select_public" on storage.objects;
+drop policy if exists "media_insert_own"    on storage.objects;
+drop policy if exists "media_delete_own"    on storage.objects;
+
+create policy "media_select_public"
+  on storage.objects for select
+  using (bucket_id = 'laporan-media');
+
+create policy "media_insert_own"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'laporan-media'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+create policy "media_delete_own"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'laporan-media'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );

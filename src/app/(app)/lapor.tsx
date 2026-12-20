@@ -1,22 +1,3 @@
-/*
-=====================================================
-TABLE OF CONTENTS
-1.1 IMPORTS SECTION
-1.2 EXPORT DEFAULT FUNCTION (Lapor)
-    2.1 STATE SECTION
-        - form dasar (modul sebelumnya)
-        - MODUL 5: gps (expo-location), fotoUri (expo-camera), dokumen (expo-document-picker)
-    2.2 FUNCTION SECTION
-        - ambilLokasi()   -> expo-location        (Codelab 1)
-        - pilihDokumen()  -> expo-document-picker (Codelab 2)
-        - bukaKamera()    -> pindah ke /camera    (Codelab 3)
-        - simpan()        -> upload media + INSERT ke Supabase + haptics
-    2.3 MAIN RENDER SECTION
-1.3 STYLE CONSTANTS
-=====================================================
-*/
-
-// 1.1 IMPORTS SECTION
 import * as DocumentPicker from "expo-document-picker";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";

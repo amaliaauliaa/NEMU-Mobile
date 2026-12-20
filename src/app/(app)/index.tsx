@@ -1,4 +1,4 @@
-// CODELAB 5 - Daftar laporan dari Supabase: loading, error, pull-to-refresh
+
 import { useNavigation, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -111,12 +111,18 @@ export default function Home() {
           ))}
         </ScrollView>
 
-        <View style={{ flexDirection: "row", marginTop: 4 }}>
-          <Pressable onPress={() => router.push("/vault")} style={{ marginRight: 16 }}>
+        <View style={{ flexDirection: "row", marginTop: 4, flexWrap: "wrap", gap: 16 }}>
+          <Pressable onPress={() => router.push("/vault")}>
             <Text style={{ color: "#1E3A8A", fontWeight: "600" }}>Brankas Token</Text>
           </Pressable>
           <Pressable onPress={() => router.push("/health")}>
             <Text style={{ color: "#1E3A8A", fontWeight: "600" }}>Cek Koneksi Cloud</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/gps")}>
+            <Text style={{ color: "#1E3A8A", fontWeight: "600" }}>GPS</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/notifications" as never)}>
+            <Text style={{ color: "#E07B39", fontWeight: "700" }}>Notifikasi</Text>
           </Pressable>
         </View>
       </View>

@@ -28,6 +28,8 @@ export default function AppLayout() {
       <Stack.Screen name="detail/[id]" options={{ title: "Detail Barang" }} />
       <Stack.Screen name="vault" options={{ title: "Brankas Token" }} />
       <Stack.Screen name="health" options={{ title: "Cek Koneksi Cloud" }} />
+      <Stack.Screen name="gps" options={{ title: "Lokasi GPS" }} />
+      <Stack.Screen name="notifications" options={{ title: "Pusat Notifikasi" }} />
     </Stack>
   );
 }

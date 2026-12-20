@@ -1,17 +1,3 @@
-/*
-=====================================================
-TABLE OF CONTENTS
-1.1 IMPORTS SECTION
-1.2 EXPORT DEFAULT FUNCTION
-    2.1 STATE SECTION
-    2.2 FUNCTION SECTION
-    2.3 CONDITIONAL RENDERING (permission loading / belum granted)
-    2.4 MAIN RENDERING (CameraView + tombol)
-1.3 STYLESHEET SECTION
-=====================================================
-*/
-
-// 1.1 IMPORTS SECTION
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
@@ -23,11 +9,9 @@ import {
     View,
 } from "react-native";
 
-// 1.2 EXPORT DEFAULT FUNCTION
 export default function CameraScreen() {
   const router = useRouter();
 
-  // 2.1 STATE SECTION
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>("back");
   const [taking, setTaking] = useState(false);

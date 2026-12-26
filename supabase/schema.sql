@@ -110,3 +110,63 @@ create policy "media_delete_own"
     bucket_id = 'laporan-media'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+
+-- =====================================================
+-- MODUL 6: token push tiap perangkat + siaran laporan baru
+-- Jalankan ulang script ini di SQL Editor supaya notifikasi
+-- ke pengguna lain bisa terkirim.
+-- =====================================================
+
+create table if not exists public.push_tokens (
+  token      text primary key,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists push_tokens_user_id_idx on public.push_tokens (user_id);
+
+alter table public.push_tokens enable row level security;
+
+drop policy if exists "push_tokens_select_authenticated" on public.push_tokens;
+create policy "push_tokens_select_authenticated"
+  on public.push_tokens for select
+  to authenticated
+  using (true);
+
+create or replace function public.register_push_token(p_token text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  if p_token is null or length(trim(p_token)) < 10 then
+    raise exception 'invalid token';
+  end if;
+
+  insert into public.push_tokens (token, user_id, updated_at)
+  values (trim(p_token), auth.uid(), now())
+  on conflict (token) do update
+    set user_id = excluded.user_id,
+        updated_at = excluded.updated_at;
+end;
+$$;
+
+revoke all on function public.register_push_token(text) from public;
+grant execute on function public.register_push_token(text) to authenticated;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'laporan'
+  ) then
+    alter publication supabase_realtime add table public.laporan;
+  end if;
+end $$;

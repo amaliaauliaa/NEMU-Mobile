@@ -4,7 +4,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
 import { AuthProvider, useAuth } from "../lib/auth";
-import "../lib/notificationService"; // Mengaktifkan setNotificationHandler di level root
+import { registerDevicePushToken } from "../lib/notificationService";
 import { StoreProvider } from "../lib/store";
 
 function RootGuard() {
@@ -58,6 +58,13 @@ function RootGuard() {
     }
     // RULE 4: logout -> user jadi null -> RULE 2 jalan otomatis
   }, [user, isLoading, inAuthGroup, router]);
+
+  useEffect(() => {
+    if (!user || Platform.OS === "web") return;
+    registerDevicePushToken().catch((e) =>
+      console.warn("Pendaftaran push gagal:", e),
+    );
+  }, [user?.id]);
 
   useEffect(() => {
     if (Platform.OS === "web") return;

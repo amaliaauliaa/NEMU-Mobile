@@ -1,6 +1,7 @@
 
-import { useNavigation, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Stack, useRouter } from "expo-router";
+import { Image } from "expo-image";
+import { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -9,6 +10,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import CampusWeatherCard from "../../components/CampusWeatherCard";
 import Chip from "../../components/Chip";
@@ -20,7 +22,8 @@ export default function Home() {
   const { items, isLoading, isRefreshing, error, refresh } = useStore();
   const { user } = useAuth();
   const router = useRouter();
-  const navigation = useNavigation();
+  const { width } = useWindowDimensions();
+  const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
 
   const [q, setQ] = useState("");
   const [kat, setKat] = useState<string | null>(null);
@@ -47,10 +50,6 @@ export default function Home() {
     [items],
   );
 
-  useEffect(() => {
-    navigation.setOptions({ title: `NEMU (${data.length})` });
-  }, [data.length, navigation]);
-
   const reset = () => {
     setQ("");
     setKat(null);
@@ -62,6 +61,8 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#F9FAFB" }}>
+      <Stack.Screen options={{ title: "NEMU" }} />
+
       <View style={{ padding: 12 }}>
         <Text style={{ fontWeight: "700", marginBottom: 8, color: "#111827" }}>
           Halo, {nama}
@@ -110,27 +111,15 @@ export default function Home() {
             />
           ))}
         </ScrollView>
-
-        <View style={{ flexDirection: "row", marginTop: 4, flexWrap: "wrap", gap: 16 }}>
-          <Pressable onPress={() => router.push("/vault")}>
-            <Text style={{ color: "#1E3A8A", fontWeight: "600" }}>Brankas Token</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push("/health")}>
-            <Text style={{ color: "#1E3A8A", fontWeight: "600" }}>Cek Koneksi Cloud</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push("/gps")}>
-            <Text style={{ color: "#1E3A8A", fontWeight: "600" }}>GPS</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push("/notifications" as never)}>
-            <Text style={{ color: "#E07B39", fontWeight: "700" }}>Notifikasi</Text>
-          </Pressable>
-        </View>
       </View>
 
       <FlatList
+        key={columns}
         data={data}
+        numColumns={columns}
         keyExtractor={(i) => i.id}
         contentContainerStyle={homeStyles.listContent}
+        columnWrapperStyle={homeStyles.itemRow}
         refreshing={isRefreshing}
         onRefresh={refresh}
         ListEmptyComponent={
@@ -165,15 +154,36 @@ export default function Home() {
             onPress={() => router.push(`/detail/${item.id}`)}
             style={homeStyles.itemCard}
           >
-            <View style={homeStyles.itemHeader}>
-              <Text style={homeStyles.itemName}>{item.nama}</Text>
-              <Text style={[homeStyles.itemStatus, { color: WARNA[item.status] }]}>
+            {item.fotoUrl ? (
+              <Image
+                source={{ uri: item.fotoUrl }}
+                style={homeStyles.itemImage}
+                contentFit="cover"
+              />
+            ) : (
+              <View style={homeStyles.itemImagePlaceholder}>
+                <Text style={homeStyles.itemImagePlaceholderText}>
+                  Foto tidak tersedia
+                </Text>
+              </View>
+            )}
+            <View style={homeStyles.itemDetails}>
+              <Text style={homeStyles.itemName} numberOfLines={2}>
+                {item.nama}
+              </Text>
+              <Text
+                style={[homeStyles.itemStatus, { color: WARNA[item.status] }]}
+                numberOfLines={1}
+              >
                 {item.status}
               </Text>
+              <Text style={homeStyles.itemMeta} numberOfLines={1}>
+                {item.kategori} • {item.lokasi}
+              </Text>
+              <Text style={homeStyles.itemMeta} numberOfLines={1}>
+                {item.tanggal}
+              </Text>
             </View>
-            <Text style={homeStyles.itemMeta}>
-              {item.kategori} • {item.lokasi} • {item.tanggal}
-            </Text>
           </Pressable>
         )}
       />

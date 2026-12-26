@@ -2,11 +2,11 @@ import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 export default function CameraScreen() {
@@ -18,8 +18,6 @@ export default function CameraScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
 
-  // 2.2 FUNCTION SECTION
-  // Ganti kamera depan <-> belakang (Codelab 3)
   const toggleFacing = () =>
     setFacing((f) => (f === "back" ? "front" : "back"));
 
@@ -30,7 +28,7 @@ export default function CameraScreen() {
     setErrorMsg(null);
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.5 });
-      router.navigate({ pathname: "/lapor", params: { photoUri: photo.uri } });
+      router.dismissTo({ pathname: "/lapor", params: { photoUri: photo.uri } });
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : "Gagal mengambil foto.");
     } finally {

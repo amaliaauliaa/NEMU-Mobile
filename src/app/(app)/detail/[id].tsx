@@ -4,25 +4,62 @@ import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { useAuth } from "../../../lib/auth";
-import { Status, useStore, WARNA } from "../../../lib/store";
+import { fetchLaporanById, Item, Status, useStore, WARNA } from "../../../lib/store";
 
 export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const laporanId = Array.isArray(id) ? id[0] : id;
   const { items, updateStatus, deleteItem } = useStore();
   const { user } = useAuth();
   const router = useRouter();
-  const item = items.find((i) => i.id === id);
+  const listed = items.find((i) => i.id === laporanId);
+  const [fetched, setFetched] = useState<Item | null>(null);
+  const [loadingItem, setLoadingItem] = useState(!listed && !!laporanId);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!laporanId || listed) return;
+
+    let active = true;
+    setLoadingItem(true);
+    fetchLaporanById(laporanId)
+      .then((row) => {
+        if (active) setFetched(row);
+      })
+      .finally(() => {
+        if (active) setLoadingItem(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [laporanId, listed]);
+
+  const item = listed ?? fetched;
 
   const kembali = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/");
   };
+
+  if (!item && loadingItem)
+    return (
+      <View style={{ padding: 20 }}>
+        <ActivityIndicator color="#1E3A8A" />
+      </View>
+    );
 
   if (!item)
     return (

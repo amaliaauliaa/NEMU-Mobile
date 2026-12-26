@@ -1,9 +1,9 @@
-import { Stack } from "expo-router";
-import { Pressable, Text } from "react-native";
-import { useAuth } from "../../lib/auth";
+import { Stack, useRouter } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { Pressable } from "react-native";
 
 export default function AppLayout() {
-  const { signOut } = useAuth();
+  const router = useRouter();
 
   return (
     <Stack
@@ -17,12 +17,27 @@ export default function AppLayout() {
         options={{
           title: "NEMU",
           headerRight: () => (
-            <Pressable onPress={signOut} hitSlop={8}>
-              <Text style={{ color: "#fff", fontWeight: "700" }}>Keluar</Text>
+            <Pressable
+              onPress={() => router.push("/profile")}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Buka profil"
+              style={{ marginRight: 16 }}
+            >
+              <SymbolView
+                name={{
+                  ios: "person.crop.circle.fill",
+                  android: "account_circle",
+                  web: "account_circle",
+                }}
+                size={26}
+                tintColor="#fff"
+              />
             </Pressable>
           ),
         }}
       />
+      <Stack.Screen name="profile" options={{ title: "Profil" }} />
       <Stack.Screen name="lapor" options={{ title: "Lapor Barang" }} />
       <Stack.Screen name="camera" options={{ title: "Ambil Foto" }} />
       <Stack.Screen name="detail/[id]" options={{ title: "Detail Barang" }} />

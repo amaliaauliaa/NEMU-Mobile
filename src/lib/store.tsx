@@ -1,5 +1,6 @@
 // MODUL 5: store ditambah field lokasi GPS, foto, dan dokumen.
 // API useStore() tetap sama dengan modul sebelumnya.
+import * as Device from "expo-device";
 import {
   createContext,
   ReactNode,
@@ -8,7 +9,13 @@ import {
   useEffect,
   useState,
 } from "react";
+import { Platform } from "react-native";
 import { useAuth } from "./auth";
+import {
+  reportBroadcastCopy,
+  reportNotificationData,
+  scheduleInstantNotification,
+} from "./notificationService";
 import { supabase } from "./supabase";
 
 export type Status = "Hilang" | "Ditemukan" | "Sudah Kembali";
@@ -88,6 +95,16 @@ const fromRow = (r: Row): Item => ({
   dokumenNama: r.dokumen_nama,
 });
 
+export async function fetchLaporanById(id: string): Promise<Item | null> {
+  const { data, error } = await supabase
+    .from("laporan")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return fromRow(data as Row);
+}
+
 type NewItem = Omit<Item, "id" | "userId" | "tanggal">;
 
 type Ctx = {
@@ -143,6 +160,49 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     load("initial");
   }, [load]);
+
+  // Laporan baru dari pengguna lain. HP fisik menerima push; emulator
+  // tidak punya push token, jadi notifikasi lokal dipakai saat aplikasi terbuka.
+  useEffect(() => {
+    if (!userId || Platform.OS === "web") return;
+
+    const channel = supabase
+      .channel(`laporan-baru-${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "laporan" },
+        (payload) => {
+          const row = payload.new as Row;
+          if (!row?.id) return;
+
+          const item = fromRow(row);
+          setItems((prev) =>
+            prev.some((existing) => existing.id === item.id)
+              ? prev
+              : [item, ...prev],
+          );
+
+          if (row.user_id === userId || Device.isDevice) return;
+
+          const copy = reportBroadcastCopy({
+            nama: item.nama,
+            status: item.status,
+            lokasi: item.lokasi,
+            pelapor: item.pelapor,
+          });
+          scheduleInstantNotification(
+            copy.judul,
+            copy.isi,
+            reportNotificationData(item.id),
+          ).catch((e) => console.warn("Notifikasi laporan baru gagal:", e));
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
 
   const refresh = useCallback(() => load("refresh"), [load]);
 

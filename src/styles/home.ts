@@ -30,22 +30,43 @@ export const homeStyles = StyleSheet.create({
     padding: 12,
     paddingBottom: 90,
   },
+  itemRow: {
+    gap: 12,
+  },
   emptyMessage: {
     textAlign: "center",
     color: "#6B7280",
     marginTop: 40,
   },
   itemCard: {
+    flex: 1,
     backgroundColor: "#fff",
     borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: "#E5E7EB",
+    overflow: "hidden",
   },
-  itemHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  itemImage: {
+    width: "100%",
+    aspectRatio: 1.15,
+    backgroundColor: "#E5E7EB",
+  },
+  itemImagePlaceholder: {
+    width: "100%",
+    aspectRatio: 1.15,
+    backgroundColor: "#E5E7EB",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 8,
+  },
+  itemImagePlaceholderText: {
+    color: "#6B7280",
+    textAlign: "center",
+    fontSize: 12,
+  },
+  itemDetails: {
+    padding: 12,
   },
   itemName: {
     fontWeight: "700",
@@ -53,10 +74,12 @@ export const homeStyles = StyleSheet.create({
   },
   itemStatus: {
     fontWeight: "700",
+    marginTop: 6,
   },
   itemMeta: {
     color: "#6B7280",
-    marginTop: 4,
+    marginTop: 5,
+    fontSize: 12,
   },
   floatingButton: {
     position: "absolute",

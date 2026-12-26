@@ -15,6 +15,7 @@ import {
 import Chip from "../../components/Chip";
 import { useAuth } from "../../lib/auth";
 import { MAX_FILE_BYTES, uploadMedia } from "../../lib/storage";
+import { notifyReportCreated } from "../../lib/notificationService";
 import { KATEGORI, LOKASI, Status, useStore } from "../../lib/store";
 
 // 1.3 STYLE CONSTANTS
@@ -89,8 +90,10 @@ export default function Lapor() {
 
   // Saat kembali dari kamera, simpan uri foto ke state
   useEffect(() => {
-    if (photoUri) setFotoUri(photoUri);
-  }, [photoUri]);
+    if (!photoUri) return;
+    setFotoUri(photoUri);
+    router.setParams({ photoUri: undefined });
+  }, [photoUri, router]);
 
   // 2.2 FUNCTION SECTION
   const tambahSubItem = () => {
@@ -201,6 +204,15 @@ export default function Lapor() {
         fotoUrl,
         dokumenUrl,
         dokumenNama,
+      });
+
+      void notifyReportCreated({
+        laporanId: id,
+        nama: nama.trim(),
+        status,
+        lokasi,
+        pelapor: pelapor.trim(),
+        reporterId: user.id,
       });
 
       // expo-haptics: getaran sukses

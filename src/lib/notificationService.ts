@@ -1,12 +1,9 @@
-// MODULE 6 - Push Notification Service
-// Mengelola Foreground Handler, Local/Scheduled Notifications, Android Channel,
-// Permission Gatekeeper, dan Registrasi ExponentPushToken.
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { supabase } from "./supabase";
 
-// Konfigurasi Foreground Handler di top-level agar notifikasi tetap muncul saat app terbuka
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -18,9 +15,6 @@ if (Platform.OS !== "web") {
   });
 }
 
-/**
- * Memastikan izin notifikasi sudah diberikan oleh user.
- */
 export async function ensureNotificationPermission(): Promise<boolean> {
   if (Platform.OS === "web") return false;
 
@@ -35,9 +29,18 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return finalStatus === "granted";
 }
 
-/**
- * Trigger notifikasi lokal instan (langsung muncul).
- */
+async function ensureAndroidChannel(): Promise<void> {
+  if (Platform.OS !== "android") return;
+
+  await Notifications.setNotificationChannelAsync("default", {
+    name: "NEMU Notifications",
+    importance: Notifications.AndroidImportance.MAX,
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: "#1E3A8A",
+    sound: "default",
+  });
+}
+
 export async function scheduleInstantNotification(
   title: string,
   body: string,
@@ -47,6 +50,8 @@ export async function scheduleInstantNotification(
   if (!granted) {
     throw new Error("Izin notifikasi belum diberikan.");
   }
+
+  await ensureAndroidChannel();
 
   return await Notifications.scheduleNotificationAsync({
     content: {
@@ -59,10 +64,6 @@ export async function scheduleInstantNotification(
   });
 }
 
-/**
- * Trigger notifikasi lokal terjadwal setelah N detik.
- * Mengembalikan notificationId unik untuk keperluan pembatalan.
- */
 export async function scheduleDelayedNotification(
   seconds: number,
   title: string,
@@ -89,9 +90,6 @@ export async function scheduleDelayedNotification(
   });
 }
 
-/**
- * Trigger notifikasi pengingat harian berulang pada jam & menit tertentu.
- */
 export async function scheduleDailyReminder(
   hour: number,
   minute: number,
@@ -119,26 +117,17 @@ export async function scheduleDailyReminder(
   });
 }
 
-/**
- * Membatalkan satu notifikasi terjadwal berdasarkan ID uniknya.
- */
 export async function cancelSpecificReminder(
   notificationId: string,
 ): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(notificationId);
 }
 
-/**
- * Membatalkan semua jadwal notifikasi & membersihkan tray notifikasi.
- */
 export async function clearAllReminders(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
   await Notifications.dismissAllNotificationsAsync();
 }
 
-/**
- * Step 1 & 2 Remote Push: Validasi perangkat fisik & setup Android Notification Channel.
- */
 export async function setupDeviceAndChannel(): Promise<{
   ok: boolean;
   reason?: string;
@@ -158,22 +147,11 @@ export async function setupDeviceAndChannel(): Promise<{
     };
   }
 
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("default", {
-      name: "NEMU Notifications",
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#1E3A8A",
-      sound: "default",
-    });
-  }
+  await ensureAndroidChannel();
 
   return { ok: true };
 }
 
-/**
- * Step 3 & 4 Remote Push: Minta izin lalu ambil ExponentPushToken.
- */
 export async function registerForPushNotificationsAsync(): Promise<{
   token: string | null;
   error?: string;
@@ -209,5 +187,117 @@ export async function registerForPushNotificationsAsync(): Promise<{
         : "Gagal mengambil ExponentPushToken.";
     console.error("Failed to obtain push token:", err);
     return { token: null, error: message };
+  }
+}
+
+export type ReportNotice = {
+  laporanId: string;
+  nama: string;
+  status: string;
+  lokasi: string;
+  pelapor: string;
+  reporterId: string;
+};
+
+export function reportNotificationData(laporanId: string): Record<string, unknown> {
+  return {
+    screen: `/detail/${laporanId}`,
+    itemId: laporanId,
+  };
+}
+
+export function reportSuccessCopy(input: Pick<ReportNotice, "nama" | "status">): {
+  judul: string;
+  isi: string;
+} {
+  return {
+    judul:
+      input.status === "Ditemukan"
+        ? "Laporan barang ditemukan terkirim"
+        : "Laporan barang hilang terkirim",
+    isi: `"${input.nama}" berhasil ditambahkan. Ketuk untuk melihat detail.`,
+  };
+}
+
+export function reportBroadcastCopy(
+  input: Pick<ReportNotice, "nama" | "status" | "lokasi" | "pelapor">,
+): { judul: string; isi: string } {
+  return {
+    judul: input.status === "Ditemukan" ? "Ada barang ditemukan" : "Ada barang hilang",
+    isi: `${input.pelapor} melaporkan "${input.nama}" di ${input.lokasi}.`,
+  };
+}
+
+export async function registerDevicePushToken(): Promise<void> {
+  const { token, error } = await registerForPushNotificationsAsync();
+  if (!token) {
+    if (error) console.warn("Push token tidak tersimpan:", error);
+    return;
+  }
+
+  const { error: rpcError } = await supabase.rpc("register_push_token", {
+    p_token: token,
+  });
+  if (rpcError) {
+    console.warn("Gagal menyimpan push token:", rpcError.message);
+  }
+}
+
+export async function notifyReportCreated(input: ReportNotice): Promise<void> {
+  const success = reportSuccessCopy(input);
+  try {
+    await scheduleInstantNotification(
+      success.judul,
+      success.isi,
+      reportNotificationData(input.laporanId),
+    );
+  } catch (e) {
+    console.warn("Notifikasi untuk pelapor gagal:", e);
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("push_tokens")
+      .select("token")
+      .neq("user_id", input.reporterId);
+    if (error) {
+      console.warn("Token penerima tidak bisa dibaca:", error.message);
+      return;
+    }
+
+    const tokens = (data ?? [])
+      .map((row) => row.token as string | null)
+      .filter(
+        (token): token is string =>
+          typeof token === "string" && token.startsWith("ExponentPushToken"),
+      );
+    if (tokens.length === 0) return;
+
+    const broadcast = reportBroadcastCopy(input);
+    const messages = tokens.map((to) => ({
+      to,
+      title: broadcast.judul,
+      body: broadcast.isi,
+      sound: "default" as const,
+      channelId: "default",
+      data: reportNotificationData(input.laporanId),
+    }));
+
+    for (let index = 0; index < messages.length; index += 100) {
+      const response = await fetch("https://exp.host/--/api/v2/push/send", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Accept-Encoding": "gzip, deflate",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(messages.slice(index, index + 100)),
+      });
+      if (!response.ok) {
+        console.warn("Expo push gagal:", response.status, await response.text());
+      }
+    }
+  } catch (e) {
+    console.warn("Notifikasi ke pengguna lain gagal:", e);
   }
 }

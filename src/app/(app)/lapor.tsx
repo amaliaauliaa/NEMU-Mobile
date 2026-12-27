@@ -14,7 +14,12 @@ import {
 } from "react-native";
 import Chip from "../../components/Chip";
 import { useAuth } from "../../lib/auth";
-import { MAX_FILE_BYTES, uploadMedia } from "../../lib/storage";
+import {
+  inferImageMimeType,
+  isImageFile,
+  MAX_FILE_BYTES,
+  uploadMedia,
+} from "../../lib/storage";
 import { notifyReportCreated } from "../../lib/notificationService";
 import { KATEGORI, LOKASI, Status, useStore } from "../../lib/store";
 
@@ -132,18 +137,29 @@ export default function Lapor() {
   };
 
   // CODELAB 2 - expo-document-picker (tanpa permission)
-  // Alur: buka picker -> kalau tidak dibatalkan, ambil assets[0] -> simpan ke state
+  // Alur: buka picker (gambar atau PDF) -> kalau tidak dibatalkan, ambil assets[0] -> simpan ke state
   const pilihDokumen = async () => {
     setErrorMsg(null);
-    const result = await DocumentPicker.getDocumentAsync({ multiple: false });
+    const result = await DocumentPicker.getDocumentAsync({
+      multiple: false,
+      type: ["image/*", "application/pdf"],
+      copyToCacheDirectory: true,
+    });
     if (result.canceled) return;
     const asset = result.assets[0];
     if (asset.size && asset.size > MAX_FILE_BYTES) {
-      setErrorMsg("Ukuran dokumen maksimal 5 MB.");
+      setErrorMsg("Ukuran file maksimal 5 MB.");
       return;
     }
     setDokumen(asset);
   };
+
+  const dokumenIsImage = dokumen
+    ? isImageFile(dokumen.name ?? dokumen.uri, dokumen.mimeType)
+    : false;
+  // Prioritas foto showcase: kamera -> gambar dari penyimpanan
+  const previewFotoUri = fotoUri ?? (dokumenIsImage ? dokumen!.uri : null);
+  const previewDariKamera = Boolean(fotoUri);
 
   // CODELAB 3 - expo-camera (layar kamera ada di /camera)
   const bukaKamera = () => router.push("/camera");
@@ -160,6 +176,13 @@ export default function Lapor() {
       return;
     }
 
+    if (!fotoUri && !dokumen) {
+      setErrorMsg(
+        "Wajib melampirkan foto dari kamera atau gambar/dokumen dari penyimpanan.",
+      );
+      return;
+    }
+
     const deskripsiLengkap =
       subItems.length > 0
         ? `${deskripsi.trim()}\n\nDetail Bawaan:\n- ${subItems.join("\n- ")}`
@@ -170,23 +193,45 @@ export default function Lapor() {
     try {
       if (!user) throw new Error("Kamu belum masuk.");
 
-      // 1. Upload foto (kalau ada)
+      // 1. Upload foto utama (prioritas: kamera -> gambar dari penyimpanan)
       let fotoUrl: string | null = null;
-      if (fotoUri) {
-        fotoUrl = await uploadMedia(fotoUri, user.id, "foto.jpg", "image/jpeg");
-      }
-
-      // 2. Upload dokumen (kalau ada)
       let dokumenUrl: string | null = null;
       let dokumenNama: string | null = null;
-      if (dokumen) {
-        dokumenUrl = await uploadMedia(
-          dokumen.uri,
-          user.id,
-          dokumen.name,
-          dokumen.mimeType ?? "application/octet-stream",
-        );
-        dokumenNama = dokumen.name;
+
+      if (fotoUri) {
+        fotoUrl = await uploadMedia(fotoUri, user.id, "foto.jpg", "image/jpeg");
+        // Jika ada lampiran tambahan selain foto kamera, unggah sebagai dokumen
+        if (dokumen) {
+          const contentType = dokumenIsImage
+            ? inferImageMimeType(dokumen.name, dokumen.mimeType)
+            : (dokumen.mimeType ?? "application/octet-stream");
+          dokumenUrl = await uploadMedia(
+            dokumen.uri,
+            user.id,
+            dokumen.name,
+            contentType,
+          );
+          dokumenNama = dokumen.name;
+        }
+      } else if (dokumen) {
+        if (dokumenIsImage) {
+          // Gambar dari penyimpanan dipakai langsung sebagai foto showcase
+          fotoUrl = await uploadMedia(
+            dokumen.uri,
+            user.id,
+            dokumen.name,
+            inferImageMimeType(dokumen.name, dokumen.mimeType),
+          );
+        } else {
+          // Non-gambar (mis. PDF) disimpan sebagai dokumen pendukung
+          dokumenUrl = await uploadMedia(
+            dokumen.uri,
+            user.id,
+            dokumen.name,
+            dokumen.mimeType ?? "application/octet-stream",
+          );
+          dokumenNama = dokumen.name;
+        }
       }
 
       // 3. INSERT laporan
@@ -361,37 +406,48 @@ export default function Lapor() {
         </View>
       )}
 
-      {/* ---------- MODUL 5: FOTO (expo-camera) ---------- */}
-      <Text style={[label, { marginTop: 4 }]}>Foto Barang (opsional)</Text>
+      {/* ---------- MODUL 5: FOTO (expo-camera) & GAMBAR/DOKUMEN (expo-document-picker) ---------- */}
+      <Text style={[label, { marginTop: 4 }]}>Foto / Dokumen Barang (wajib)</Text>
+      <Text style={{ color: "#6B7280", fontSize: 12, marginBottom: 8 }}>
+        Ambil foto lewat kamera atau pilih gambar/dokumen (PDF) dari penyimpanan.
+      </Text>
+
       <Pressable style={secondaryBtn} onPress={bukaKamera}>
         <Text style={secondaryText}>
-          {fotoUri ? "Ambil Ulang Foto" : "Buka Kamera"}
+          {fotoUri ? "Ambil Ulang Foto (Kamera)" : "Buka Kamera"}
         </Text>
       </Pressable>
-      {fotoUri && (
+
+      <Pressable style={secondaryBtn} onPress={pilihDokumen}>
+        <Text style={secondaryText}>
+          {dokumen
+            ? "Ganti Gambar / File"
+            : "Pilih Gambar / File dari Penyimpanan"}
+        </Text>
+      </Pressable>
+
+      {previewFotoUri && (
         <View style={{ marginBottom: 12 }}>
           <Image
-            source={{ uri: fotoUri }}
+            source={{ uri: previewFotoUri }}
             style={{ width: "100%", height: 200, borderRadius: 10 }}
             contentFit="cover"
           />
-          <Pressable onPress={() => setFotoUri(null)} style={{ marginTop: 6 }}>
-            <Text style={{ color: "#DC2626", fontWeight: "600" }}>
-              Hapus foto
-            </Text>
-          </Pressable>
+          <Text style={{ color: "#6B7280", fontSize: 12, marginTop: 6 }}>
+            {previewDariKamera
+              ? "Dipakai sebagai foto utama (dari kamera)."
+              : "Dipakai sebagai foto utama (dari penyimpanan)."}
+          </Text>
+          {previewDariKamera && (
+            <Pressable onPress={() => setFotoUri(null)} style={{ marginTop: 4 }}>
+              <Text style={{ color: "#DC2626", fontWeight: "600" }}>
+                Hapus foto kamera
+              </Text>
+            </Pressable>
+          )}
         </View>
       )}
 
-      {/* ---------- MODUL 5: DOKUMEN (expo-document-picker) ---------- */}
-      <Text style={[label, { marginTop: 4 }]}>
-        Dokumen Pendukung (opsional)
-      </Text>
-      <Pressable style={secondaryBtn} onPress={pilihDokumen}>
-        <Text style={secondaryText}>
-          {dokumen ? "Ganti Dokumen" : "Pilih Dokumen"}
-        </Text>
-      </Pressable>
       {dokumen && (
         <View style={infoBox}>
           <Text style={{ color: "#6B7280", fontSize: 12 }}>Nama File</Text>
@@ -408,9 +464,14 @@ export default function Lapor() {
           <Text style={{ fontWeight: "700" }}>
             {dokumen.mimeType ?? "Tidak diketahui"}
           </Text>
+          {fotoUri && (
+            <Text style={{ color: "#1E3A8A", fontSize: 12, marginTop: 6 }}>
+              Disimpan sebagai lampiran tambahan (foto utama tetap dari kamera).
+            </Text>
+          )}
           <Pressable onPress={() => setDokumen(null)} style={{ marginTop: 8 }}>
             <Text style={{ color: "#DC2626", fontWeight: "600" }}>
-              Hapus dokumen
+              {dokumenIsImage ? "Hapus gambar dari penyimpanan" : "Hapus dokumen"}
             </Text>
           </Pressable>
         </View>

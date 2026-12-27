@@ -4,6 +4,30 @@ import { supabase } from "./supabase";
 export const MEDIA_BUCKET = "laporan-media";
 export const MAX_FILE_BYTES = 5 * 1024 * 1024; // batas 5 MB per file
 
+export function isImageFile(
+  nameOrUrl?: string | null,
+  mimeType?: string | null,
+): boolean {
+  if (mimeType?.toLowerCase().startsWith("image/")) return true;
+  if (!nameOrUrl) return false;
+  const clean = nameOrUrl.split("?")[0].split("#")[0];
+  return /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(clean);
+}
+
+export function inferImageMimeType(
+  name?: string | null,
+  mimeType?: string | null,
+): string {
+  if (mimeType?.toLowerCase().startsWith("image/")) return mimeType;
+  const ext = (name ?? "").split("?")[0].split(".").pop()?.toLowerCase();
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  if (ext === "gif") return "image/gif";
+  if (ext === "heic" || ext === "heif") return "image/heic";
+  if (ext === "bmp") return "image/bmp";
+  return "image/jpeg";
+}
+
 export async function uploadMedia(
   uri: string,
   userId: string,

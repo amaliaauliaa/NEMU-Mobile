@@ -15,6 +15,7 @@ import {
 import CampusWeatherCard from "../../components/CampusWeatherCard";
 import Chip from "../../components/Chip";
 import { useAuth } from "../../lib/auth";
+import { isImageFile } from "../../lib/storage";
 import { KATEGORI, LOKASI, useStore, WARNA } from "../../lib/store";
 import { homeStyles } from "../../styles/home";
 
@@ -149,43 +150,50 @@ export default function Home() {
             </Text>
           )
         }
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => router.push(`/detail/${item.id}`)}
-            style={homeStyles.itemCard}
-          >
-            {item.fotoUrl ? (
-              <Image
-                source={{ uri: item.fotoUrl }}
-                style={homeStyles.itemImage}
-                contentFit="cover"
-              />
-            ) : (
-              <View style={homeStyles.itemImagePlaceholder}>
-                <Text style={homeStyles.itemImagePlaceholderText}>
-                  Foto tidak tersedia
+        renderItem={({ item }) => {
+          const showcaseUrl =
+            item.fotoUrl ??
+            (isImageFile(item.dokumenNama ?? item.dokumenUrl)
+              ? item.dokumenUrl
+              : null);
+          return (
+            <Pressable
+              onPress={() => router.push(`/detail/${item.id}`)}
+              style={homeStyles.itemCard}
+            >
+              {showcaseUrl ? (
+                <Image
+                  source={{ uri: showcaseUrl }}
+                  style={homeStyles.itemImage}
+                  contentFit="cover"
+                />
+              ) : (
+                <View style={homeStyles.itemImagePlaceholder}>
+                  <Text style={homeStyles.itemImagePlaceholderText}>
+                    Foto tidak tersedia
+                  </Text>
+                </View>
+              )}
+              <View style={homeStyles.itemDetails}>
+                <Text style={homeStyles.itemName} numberOfLines={2}>
+                  {item.nama}
+                </Text>
+                <Text
+                  style={[homeStyles.itemStatus, { color: WARNA[item.status] }]}
+                  numberOfLines={1}
+                >
+                  {item.status}
+                </Text>
+                <Text style={homeStyles.itemMeta} numberOfLines={1}>
+                  {item.kategori} • {item.lokasi}
+                </Text>
+                <Text style={homeStyles.itemMeta} numberOfLines={1}>
+                  {item.tanggal}
                 </Text>
               </View>
-            )}
-            <View style={homeStyles.itemDetails}>
-              <Text style={homeStyles.itemName} numberOfLines={2}>
-                {item.nama}
-              </Text>
-              <Text
-                style={[homeStyles.itemStatus, { color: WARNA[item.status] }]}
-                numberOfLines={1}
-              >
-                {item.status}
-              </Text>
-              <Text style={homeStyles.itemMeta} numberOfLines={1}>
-                {item.kategori} • {item.lokasi}
-              </Text>
-              <Text style={homeStyles.itemMeta} numberOfLines={1}>
-                {item.tanggal}
-              </Text>
-            </View>
-          </Pressable>
-        )}
+            </Pressable>
+          );
+        }}
       />
 
       <Pressable onPress={() => router.push("/docs")} style={homeStyles.guideButton}>

@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import { useAuth } from "../../../lib/auth";
+import { isImageFile } from "../../../lib/storage";
 import { fetchLaporanById, Item, Status, useStore, WARNA } from "../../../lib/store";
 
 export default function Detail() {
@@ -74,6 +75,10 @@ export default function Detail() {
   // Tombol ubah/hapus hanya untuk pemilik (RLS di server tetap jadi penjaga utama)
   const isOwner = item.userId === user?.id;
   const adaGps = item.latitude !== null && item.longitude !== null;
+  const showcaseUrl =
+    item.fotoUrl ??
+    (isImageFile(item.dokumenNama ?? item.dokumenUrl) ? item.dokumenUrl : null);
+  const showDokumenButton = Boolean(item.dokumenUrl) && item.dokumenUrl !== showcaseUrl;
 
   const hubungi = () => {
     let no = item.kontak.replace(/\D/g, "");
@@ -157,9 +162,9 @@ export default function Detail() {
     >
       <Stack.Screen options={{ title: item.nama }} />
 
-      {item.fotoUrl && (
+      {showcaseUrl && (
         <Image
-          source={{ uri: item.fotoUrl }}
+          source={{ uri: showcaseUrl }}
           style={{
             width: "100%",
             height: 220,
@@ -191,7 +196,7 @@ export default function Detail() {
       {row("Tanggal", item.tanggal)}
       {row("Deskripsi", item.deskripsi || "-")}
       {row("Pelapor", item.pelapor)}
-      {item.dokumenNama && row("Dokumen", item.dokumenNama)}
+      {item.dokumenNama && showDokumenButton && row("Dokumen", item.dokumenNama)}
 
       {adaGps && (
         <Pressable
@@ -210,7 +215,7 @@ export default function Detail() {
         </Pressable>
       )}
 
-      {item.dokumenUrl && (
+      {showDokumenButton && (
         <Pressable
           onPress={bukaDokumen}
           style={{

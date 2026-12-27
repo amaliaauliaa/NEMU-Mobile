@@ -1,4 +1,5 @@
 // CODELAB 4 & MODULE 6 - Root layout: AuthProvider + route guard + Notification Listeners
+import { Image } from "expo-image";
 import * as Notifications from "expo-notifications";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
@@ -108,7 +109,19 @@ function RootGuard() {
       <Stack screenOptions={{ headerShown: false }} />
       {!ready && (
         <View style={styles.overlay}>
-          <ActivityIndicator size="large" color="#1E3A8A" />
+          <View style={styles.logoFrame}>
+            <Image
+              source={require("../../assets/images/icon.png")}
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="Logo NEMU"
+            />
+          </View>
+          <ActivityIndicator
+            size="large"
+            color="#1E3A8A"
+            style={styles.spinner}
+          />
         </View>
       )}
     </View>
@@ -128,8 +141,17 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#FDFDFD",
     alignItems: "center",
     justifyContent: "center",
   },
+  logoFrame: {
+    width: 100,
+    height: 100,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  logo: { width: 160, height: 160 },
+  spinner: { marginTop: 20 },
 });

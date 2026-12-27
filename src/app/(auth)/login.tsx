@@ -1,4 +1,5 @@
 // CODELAB 3 - Login & Register NEMU (Supabase Auth)
+import { Image } from "expo-image";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -105,13 +106,23 @@ export default function Login() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.card}>
-          <Text style={styles.brand}>NEMU</Text>
-          <Text style={styles.title}>
-            {isRegistering ? "Buat akun baru" : "Masuk ke NEMU"}
-          </Text>
-          <Text style={styles.subtitle}>
-            Laporkan dan temukan barang hilang di kampus UMM.
-          </Text>
+          <View style={styles.header}>
+            <View style={styles.logoFrame}>
+              <Image
+                source={require("../../../assets/images/icon.png")}
+                style={styles.logo}
+                contentFit="contain"
+                accessibilityLabel="Logo NEMU"
+              />
+            </View>
+            <Text style={styles.brand}>NEMU</Text>
+            <Text style={styles.title}>
+              {isRegistering ? "Buat akun baru" : "Masuk ke NEMU"}
+            </Text>
+            <Text style={styles.subtitle}>
+              Laporkan dan temukan barang hilang di kampus UMM.
+            </Text>
+          </View>
 
           {isRegistering && (
             <>
@@ -198,9 +209,25 @@ const styles = StyleSheet.create({
     borderColor: "#E5E7EB",
     padding: 20,
   },
-  brand: { color: "#E07B39", fontWeight: "800", fontSize: 14, marginBottom: 4 },
-  title: { fontSize: 22, fontWeight: "700", color: "#111827" },
-  subtitle: { color: "#6B7280", marginTop: 4, marginBottom: 20 },
+  header: { alignItems: "center", marginBottom: 20 },
+  logoFrame: {
+    width: 76,
+    height: 76,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    marginBottom: 8,
+  },
+  logo: { width: 120, height: 120 },
+  brand: {
+    color: "#E07B39",
+    fontWeight: "800",
+    fontSize: 13,
+    letterSpacing: 1.5,
+    marginBottom: 4,
+  },
+  title: { fontSize: 22, fontWeight: "700", color: "#111827", textAlign: "center" },
+  subtitle: { color: "#6B7280", marginTop: 4, textAlign: "center" },
   label: { fontWeight: "600", marginBottom: 6 },
   input: {
     backgroundColor: "#fff",

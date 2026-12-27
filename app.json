@@ -19,7 +19,8 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "package": "com.amaliaauliaa.NemuMobileApp"
+      "package": "com.amaliaauliaa.NemuMobileApp",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
@@ -65,9 +66,9 @@
         }
       },
       "eas": {
-        "projectId": "0ce19525-7603-43a1-9303-01ab38efdd3c"
+        "projectId": "da2d0e44-1143-4d73-8fe7-f425f2349015"
       }
     },
-    "owner": "farel446"
+    "owner": "amaliaauliaa"
   }
 }

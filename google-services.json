@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "595615496535",
+    "project_id": "nemu-mobile",
+    "storage_bucket": "nemu-mobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:595615496535:android:d968afe1559d5b9c762612",
+        "android_client_info": {
+          "package_name": "com.amaliaauliaa.NemuMobileApp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0yNBnvRUSqWXpJ603vzS24jKBSE3K5j8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
